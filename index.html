@@ -580,6 +580,32 @@
     display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px; padding-top:20px;
   }
   .cook-finish svg{width:52px;height:52px; color:var(--green);}
+
+  /* ---------- INGREDIENT CONFIRM ---------- */
+  .ing-confirm-overlay{
+    position:fixed; inset:0; max-width:480px; margin:0 auto; z-index:120;
+    display:none; align-items:flex-end; background:rgba(20,20,20,0.45);
+  }
+  .ing-confirm-overlay.open{display:flex;}
+  .ing-confirm-sheet{
+    background:#fff; width:100%; border-radius:24px 24px 0 0;
+    padding:22px 20px calc(22px + env(safe-area-inset-bottom));
+    max-height:80vh; overflow-y:auto;
+  }
+  .ing-confirm-sheet h3{font-size:17px; margin:0 0 6px; color:var(--ink);}
+  .ing-confirm-row{
+    display:flex; align-items:center; gap:12px; padding:10px 2px; border-bottom:1px solid var(--line);
+    cursor:pointer;
+  }
+  .ing-confirm-row:last-child{border-bottom:none;}
+  .ing-checkbox{
+    width:24px; height:24px; border-radius:50%; border:1.5px solid var(--green);
+    background:var(--green); color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0; cursor:pointer;
+  }
+  .ing-checkbox svg{width:14px;height:14px;}
+  .ing-checkbox[data-checked="false"]{background:#fff; color:transparent; border-color:var(--line);}
+  .ing-confirm-text{font-size:14.5px; color:var(--ink);}
+  .ing-confirm-amount{color:var(--ink-soft);}
 </style>
 </head>
 <body>
@@ -780,6 +806,20 @@
     <div class="cook-progress" id="cook-progress"></div>
     <div class="cook-body" id="cook-body"></div>
     <div class="cook-ingredients-panel" id="cook-ingredients-panel"></div>
+  </div>
+
+  <!-- INGREDIENT CONFIRM -->
+  <div class="ing-confirm-overlay" id="ingredient-confirm-overlay">
+    <div class="ing-confirm-sheet">
+      <h3 id="ing-confirm-title">Van voorraad afhalen?</h3>
+      <p class="menu-intro" style="margin:0 0 14px;">Vink aan wat je nu uit koelkast, vriezer of voorraadkast hebt gebruikt.</p>
+      <div id="ing-confirm-list"></div>
+      <button class="btn-primary" style="margin-top:16px;" onclick="confirmIngredientDeduction()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        Bevestig en markeer als gemaakt
+      </button>
+      <button class="btn-outline" style="margin-top:10px;" onclick="skipIngredientDeduction()">Overslaan, niets afboeken</button>
+    </div>
   </div>
 </div>
 
@@ -1221,6 +1261,92 @@ function toggleCooked(idx){
   renderMyWeek();
   showToast(state.menu[idx].cooked ? 'Gemarkeerd als gemaakt' : 'Weer op de planning gezet');
 }
+
+let confirmCookIdx = null;
+let confirmFromCookMode = false;
+function requestMarkCooked(idx, fromCookMode){
+  const dish = state.menu[idx];
+  if(dish.cooked){ toggleCooked(idx); if(fromCookMode) closeCookMode(); return; }
+  confirmFromCookMode = !!fromCookMode;
+  if(dish.recipe && Array.isArray(dish.recipe.ingredients) && dish.recipe.ingredients.length){
+    openIngredientConfirm(idx);
+  } else {
+    toggleCooked(idx);
+    if(fromCookMode) closeCookMode();
+  }
+}
+function openIngredientConfirm(idx){
+  confirmCookIdx = idx;
+  const dish = state.menu[idx];
+  document.getElementById('ing-confirm-title').textContent = `Van voorraad afhalen voor "${dish.title}"?`;
+  document.getElementById('ing-confirm-list').innerHTML = dish.recipe.ingredients.map((ing, n) => `
+    <label class="ing-confirm-row">
+      <span class="ing-checkbox" data-checked="true" onclick="toggleIngCheck(this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+      </span>
+      <span class="ing-confirm-text">${escapeHtml(ing.name)}${ing.amount ? ` <span class="ing-confirm-amount">— ${escapeHtml(ing.amount)}</span>` : ''}</span>
+    </label>
+  `).join('');
+  document.getElementById('ingredient-confirm-overlay').classList.add('open');
+}
+function toggleIngCheck(el){
+  const on = el.dataset.checked === 'true';
+  el.dataset.checked = on ? 'false' : 'true';
+  el.classList.toggle('checked', !on);
+}
+function closeIngredientConfirm(){
+  document.getElementById('ingredient-confirm-overlay').classList.remove('open');
+  confirmCookIdx = null;
+}
+function removeMatchingStockItem(ingName){
+  const n = (ingName||'').toLowerCase().trim();
+  if(!n) return false;
+  const lists = [
+    { arr: state.fridge, key: 'fridge-items', render: renderFridge },
+    { arr: state.pantry, key: 'pantry-items', render: renderPantry },
+    { arr: state.drawers[0], key: 'freezer-drawer-1', render: renderDrawers },
+    { arr: state.drawers[1], key: 'freezer-drawer-2', render: renderDrawers },
+    { arr: state.drawers[2], key: 'freezer-drawer-3', render: renderDrawers }
+  ];
+  for(const l of lists){
+    const idx = l.arr.findIndex(i => {
+      const itemName = (i.name||'').toLowerCase();
+      return n.includes(itemName) || itemName.includes(n);
+    });
+    if(idx > -1){
+      l.arr.splice(idx, 1);
+      save(l.key, l.arr);
+      l.render();
+      return true;
+    }
+  }
+  return false;
+}
+function confirmIngredientDeduction(){
+  const idx = confirmCookIdx;
+  if(idx===null) return;
+  const dish = state.menu[idx];
+  const rows = document.querySelectorAll('#ing-confirm-list .ing-checkbox');
+  let removedCount = 0;
+  rows.forEach((el, n) => {
+    if(el.dataset.checked !== 'true') return;
+    const ing = dish.recipe.ingredients[n];
+    if(ing && removeMatchingStockItem(ing.name)) removedCount++;
+  });
+  const wasFromCookMode = confirmFromCookMode;
+  closeIngredientConfirm();
+  toggleCooked(idx);
+  if(wasFromCookMode) closeCookMode();
+  showToast(removedCount ? `${removedCount} ingrediënt(en) van voorraad gehaald` : 'Gemarkeerd als gemaakt');
+}
+function skipIngredientDeduction(){
+  const idx = confirmCookIdx;
+  const wasFromCookMode = confirmFromCookMode;
+  closeIngredientConfirm();
+  if(idx!==null) toggleCooked(idx);
+  if(wasFromCookMode) closeCookMode();
+}
+
 function pad2(n){ return String(n).padStart(2,'0'); }
 function getDateForDayIdx(dayIdx){
   const today = new Date();
@@ -1303,7 +1429,7 @@ function renderMyWeek(){
   el.innerHTML = summary + added.map(d => `
     <div class="day-card myweek-card ${d.cooked?'cooked':''} ${d.leftover?'has-leftover':''}">
       <div class="myweek-row">
-        <div class="checkbox ${d.cooked?'checked':''}" onclick="event.stopPropagation();toggleCooked(${d.i})">
+        <div class="checkbox ${d.cooked?'checked':''}" onclick="event.stopPropagation();requestMarkCooked(${d.i})">
           ${d.cooked ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
         </div>
         <div style="flex:1;" onclick="openCookMode(${d.i})">
@@ -1898,9 +2024,10 @@ function cookPrev(){
 }
 function finishCooking(){
   if(cookDayIdx !== null && !state.menu[cookDayIdx].cooked){
-    toggleCooked(cookDayIdx);
+    requestMarkCooked(cookDayIdx, true);
+  } else {
+    closeCookMode();
   }
-  closeCookMode();
 }
 
 function formatTime(sec){
