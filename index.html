@@ -887,6 +887,27 @@ function escapeHtml(s){
 /* ---------- SHARED EDITABLE ITEM ROW ---------- */
 let editingItem = null; // {type:'fridge'|'drawer'|'pantry', id, drawerIdx}
 
+function moveItem(fromType, id){
+  if(fromType==='fridge'){
+    const item = state.fridge.find(i=>i.id===id);
+    if(!item) return;
+    state.fridge = state.fridge.filter(i=>i.id!==id);
+    state.pantry.push(item);
+    save('fridge-items', state.fridge);
+    save('pantry-items', state.pantry);
+    renderFridge(); renderPantry();
+    showToast(`${item.name} verplaatst naar voorraadkast`);
+  } else {
+    const item = state.pantry.find(i=>i.id===id);
+    if(!item) return;
+    state.pantry = state.pantry.filter(i=>i.id!==id);
+    state.fridge.push(item);
+    save('pantry-items', state.pantry);
+    save('fridge-items', state.fridge);
+    renderFridge(); renderPantry();
+    showToast(`${item.name} verplaatst naar koelkast`);
+  }
+}
 function isEditingItem(type, id, drawerIdx){
   if(!editingItem) return false;
   const di = drawerIdx===undefined ? null : drawerIdx;
@@ -936,11 +957,17 @@ function itemRowHtml(item, type, drawerIdx, extraBadges){
   const delFn = type==='fridge' ? `removeFridgeItem('${item.id}')`
     : type==='pantry' ? `removePantryItem('${item.id}')`
     : `removeDrawerItem(${drawerIdx},'${item.id}')`;
+  const moveBtn = type==='fridge'
+    ? `<button class="edit-btn" title="Verplaats naar voorraadkast" onclick="event.stopPropagation();moveItem('fridge','${item.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16V4M7 4L3 8M7 4l4 4"/><path d="M17 8v12M17 20l4-4M17 20l-4-4"/></svg></button>`
+    : type==='pantry'
+    ? `<button class="edit-btn" title="Verplaats naar koelkast" onclick="event.stopPropagation();moveItem('pantry','${item.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16V4M7 4L3 8M7 4l4 4"/><path d="M17 8v12M17 20l4-4M17 20l-4-4"/></svg></button>`
+    : '';
   return `
     <div class="item-row ${extraBadges.rowClass||''}">
       <span class="name">${escapeHtml(item.name)}</span>
       ${item.qty ? `<span class="qty">${escapeHtml(item.qty)}</span>` : ''}
       ${extraBadges.pill||''}
+      ${moveBtn}
       <button class="edit-btn" onclick="event.stopPropagation();startEditItem('${type}','${item.id}',${drawerIdx===undefined?null:drawerIdx})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
       <button onclick="event.stopPropagation();${delFn}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg></button>
     </div>`;
@@ -1688,15 +1715,38 @@ Antwoord met UITSLUITEND een JSON array van objecten met de keys "name" (specifi
     btn.innerHTML = original;
   }
 }
+const PANTRY_KEYWORDS = [
+  'brood','stokbrood','ciabatta','beschuit','cracker','rijst','pasta','spaghetti','macaroni','penne','fusilli','tagliatelle',
+  'orzo','couscous','noedel','mie','bloem','suiker','zout','peper','specerij','kruiden (droog)','olie','azijn','bouillon',
+  'blik','blikje','pot','conserven','houdbare','muesli','havermout','cornflakes','linzen (droog)','bonen (droog)','kikkererwten',
+  'koffie','thee','honing','jam','pindakaas','chocolade','koek','snoep','chips','wijn','frisdrank','flesje water','sap (pak)',
+  'ketchup','mayonaise (ongeopend)','sojasaus','sambal','deeg (droog)','tortilla (verpakt)','wraps (verpakt)','nachochips'
+];
+function categorizeItem(name){
+  const n = (name||'').toLowerCase();
+  if(n.includes('(droog)') || n.includes('droog')) return 'pantry';
+  if(PANTRY_KEYWORDS.some(kw => n.includes(kw))) return 'pantry';
+  return 'fridge';
+}
+
 async function confirmPurchased(){
   const checked = state.shopping.filter(i=>i.checked);
   if(!checked.length){ showToast('Vink eerst gekochte producten aan'); return; }
-  checked.forEach(it => state.fridge.push({id:uid(), name:it.name, qty:it.qty}));
+  let toFridge = 0, toPantry = 0;
+  checked.forEach(it => {
+    const cat = categorizeItem(it.name);
+    if(cat==='pantry'){ state.pantry.push({id:uid(), name:it.name, qty:it.qty}); toPantry++; }
+    else { state.fridge.push({id:uid(), name:it.name, qty:it.qty}); toFridge++; }
+  });
   state.shopping = state.shopping.filter(i=>!i.checked);
   await save('fridge-items', state.fridge);
+  await save('pantry-items', state.pantry);
   await save('shopping-list', state.shopping);
-  renderFridge(); renderShopping();
-  showToast('Toegevoegd aan koelkast');
+  renderFridge(); renderPantry(); renderShopping();
+  const parts = [];
+  if(toFridge) parts.push(`${toFridge} naar koelkast`);
+  if(toPantry) parts.push(`${toPantry} naar voorraadkast`);
+  showToast(parts.join(', '));
 }
 
 /* ---------- COOK MODE ---------- */
