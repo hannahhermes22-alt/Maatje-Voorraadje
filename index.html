@@ -200,6 +200,20 @@
     padding:2px; display:flex; align-items:center;
   }
   .item-row button svg{width:16px;height:16px;}
+  .item-row .edit-btn{color:var(--ink-soft);}
+  .item-row.editing{gap:6px; padding:6px;}
+  .edit-input{
+    border:1px solid var(--green); border-radius:8px; padding:7px 9px;
+    font-family:'Plus Jakarta Sans',-apple-system,sans-serif; font-size:13px; background:#fff;
+  }
+  .edit-input:focus{outline:none;}
+  .edit-btn.edit-save{
+    background:var(--green); color:#fff; border:none; border-radius:8px;
+    width:30px; height:30px; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;
+  }
+  .edit-btn.edit-cancel{
+    background:none; border:none; color:var(--danger); cursor:pointer; padding:2px; display:flex; align-items:center; flex-shrink:0;
+  }
   .empty-note{color:var(--ink-soft); font-size:13px; font-style:italic; padding:6px 2px 10px;}
 
   .add-row{display:flex; gap:8px; margin-top:6px;}
@@ -247,6 +261,60 @@
   }
   .appliance-feet{display:flex; justify-content:space-between; padding:6px 26px 10px;}
   .appliance-feet span{width:14px; height:4px; background:rgba(255,255,255,0.3); border-radius:var(--pill);}
+
+  /* ---------- WOODEN PANTRY CABINET ---------- */
+  .cabinet-wrap{padding:6px 6px 22px;}
+  .cabinet{
+    background:linear-gradient(155deg,#9a6b3f 0%,#8a5c34 40%,#6e4626 100%);
+    border:1px solid #5a3a1f;
+    border-radius:28px;
+    box-shadow:0 1px 0 rgba(255,255,255,0.12) inset, 0 18px 30px -14px rgba(60,35,15,0.35);
+    overflow:hidden;
+    position:relative;
+  }
+  .cabinet::before{
+    content:"";
+    position:absolute; top:0; left:6%; width:30%; height:100%;
+    background:linear-gradient(100deg, rgba(255,255,255,0.16), rgba(255,255,255,0) 60%);
+    pointer-events:none;
+  }
+  .cabinet::after{
+    content:"";
+    position:absolute; top:0; bottom:0; left:50%; width:2px;
+    background:rgba(0,0,0,0.25);
+    box-shadow:0 0 0 1px rgba(255,255,255,0.06);
+  }
+  .cabinet-door{
+    padding:22px 18px;
+    cursor:pointer;
+    display:flex; flex-direction:column; gap:14px;
+    position:relative;
+  }
+  .cabinet-door .label-group{display:flex; align-items:center; width:100%;}
+  .cabinet-handle{
+    width:7px; height:34px;
+    background:linear-gradient(90deg,#e8c98a,#fff3d6 45%,#e8c98a);
+    border-radius:var(--pill);
+    box-shadow:0 1px 2px rgba(0,0,0,0.25);
+  }
+  .cabinet-title-row{
+    display:flex; align-items:center; justify-content:space-between; width:100%;
+  }
+  .cabinet-title-row .t1{
+    font-family:'Plus Jakarta Sans',-apple-system,sans-serif; font-weight:700; font-size:16px; color:#fff;
+    text-shadow:0 1px 2px rgba(0,0,0,0.2);
+  }
+  .cabinet-interior{
+    max-height:0; overflow:hidden; transition:max-height .32s ease;
+    background:#fdfaf5;
+  }
+  .cabinet-interior.open{max-height:1400px;}
+  .cabinet-shelf-inner{
+    padding:16px 16px 14px;
+    background-image: linear-gradient(#fdfaf5, #fdfaf5), repeating-linear-gradient(180deg, transparent 0 62px, #e8ddc9 62px 64px);
+  }
+  .cabinet-feet{display:flex; justify-content:space-between; padding:6px 26px 10px;}
+  .cabinet-feet span{width:14px; height:4px; background:rgba(255,255,255,0.25); border-radius:var(--pill);}
 
   .btn-primary{
     width:100%; background:var(--green); color:#fff;
@@ -544,7 +612,8 @@
           <div class="fridge-shelf-inner">
             <div id="fridge-list"></div>
             <div class="add-row">
-              <input type="text" id="fridge-input" placeholder="bijv. paprika, room, rijst..." onclick="event.stopPropagation()">
+              <input type="text" id="fridge-input" placeholder="bijv. paprika, room, rijst..." onclick="event.stopPropagation()" style="flex:2;">
+              <input type="text" id="fridge-amount-input" placeholder="hvh." onclick="event.stopPropagation()" style="flex:1;">
               <button class="btn-add" onclick="event.stopPropagation();addFridgeItem()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               </button>
@@ -557,6 +626,38 @@
       </div><div class="appliance-shadow"></div></div>
     </section>
     <p class="menu-intro" style="text-align:center;">Eén koelkast, drie vrieslades — tik op een deur of lade om 'm te openen. Vriezeritems tonen hoelang ze er al liggen.</p>
+
+    <section class="card" style="padding:0; overflow:hidden;">
+      <div class="cabinet-wrap"><div class="cabinet">
+        <div class="cabinet-door" id="cabinet-door" onclick="toggleCabinetDoor()">
+          <div class="label-group">
+            <div class="cabinet-handle"></div>
+            <div class="cabinet-handle" style="margin-left:auto;"></div>
+          </div>
+          <div class="cabinet-title-row">
+            <span class="t1">Voorraadkast</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="door-badge" id="pantry-badge">0</span>
+              <svg class="door-chevron" id="cabinet-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="cabinet-interior" id="cabinet-interior">
+          <div class="cabinet-shelf-inner">
+            <div id="pantry-list"></div>
+            <div class="add-row">
+              <input type="text" id="pantry-input" placeholder="bijv. rijst, pasta, brood..." style="flex:2;" onclick="event.stopPropagation()">
+              <input type="text" id="pantry-amount-input" placeholder="hvh." style="flex:1;" onclick="event.stopPropagation()">
+              <button class="btn-add" onclick="event.stopPropagation();addPantryItem()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="cabinet-feet"><span></span><span></span></div>
+      </div><div class="appliance-shadow"></div></div>
+    </section>
+    <p class="menu-intro" style="text-align:center;">Droge voorraad zoals rijst, pasta, brood en blikjes — tik op de kastdeur om te openen.</p>
   </div>
 
   <!-- RECEPTEN -->
@@ -621,6 +722,13 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6L5 3H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/></svg>
       Genereer boodschappenlijst
     </button>
+    <div class="add-row" style="margin-top:14px;">
+      <input type="text" id="shop-manual-input" placeholder="zelf iets toevoegen..." style="flex:2;" onkeydown="if(event.key==='Enter')addManualShopItem();">
+      <input type="text" id="shop-manual-amount" placeholder="hvh." style="flex:1;" onkeydown="if(event.key==='Enter')addManualShopItem();">
+      <button class="btn-add" onclick="addManualShopItem()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    </div>
     <div id="shop-list" style="margin-top:16px;"></div>
     <button class="btn-primary" id="shop-confirm-btn" style="display:none; margin-top:14px; background:var(--black);" onclick="confirmPurchased()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
@@ -690,9 +798,21 @@ Regels:
 - Vermijd saaie standaard Nederlandse combinaties (schnitzel+puree, cordon bleu+friet+salade). Verzin liever onverwachte bereidingen, ook met simpele eiwitten.
 - Varieer sterk in keukens en formats: bowls, wraps, ovenschotels, soepen, pasta's, curries.
 - Houd rekening met het seizoen (nazomer in Nederland).
-- Gebruik bij voorkeur wat er in koelkast/vriezer ligt. Vriezeritems die er het langst liggen krijgen voorrang.`;
+- Gebruik bij voorkeur wat er in koelkast/vriezer/voorraadkast ligt. Vriezeritems die er het langst liggen krijgen voorrang.
 
-let state = { fridge: [], drawers: [[],[],[]], menu: [], shopping: [], recipes: [] };
+BELANGRIJK - eindige hoeveelheden:
+- Voorraaditems hebben een aangegeven hoeveelheid (bijv. "paprika (2 stuks)", "mosterd (100 g)"). Behandel dit als een HARDE limiet voor de HELE week samen, niet per gerecht.
+- Gebruik een schaars/klein voorraaditem in maximaal zoveel gerechten als realistisch is met die hoeveelheid. Bijvoorbeeld: 2 paprika's is genoeg voor ongeveer 1-2 gerechten die paprika als hoofdgroente gebruiken, niet voor 4 gerechten. 100 g mosterd is een kleine hoeveelheid die je als smaakmaker in hooguit 1-2 gerechten verwerkt, niet in de helft van de week.
+- Ga NOOIT ervan uit dat een voorraaditem zich vanzelf aanvult tussen gerechten in dezelfde week.
+- Verzin liever voor de andere dagen iets zonder dat schaarse ingrediënt, dan overal een beetje van hetzelfde te gebruiken.
+- Bij het maken van de boodschappenlijst: als een ingrediënt deels op voorraad is maar niet genoeg voor wat er in de week nodig is, zet dan alleen het ONTBREKENDE deel op de lijst (bijv. als er 2 paprika's in voorraad zijn maar 3 nodig zijn voor de gekozen gerechten, zet dan "1 paprika" op de lijst, niet 3).
+
+BELANGRIJK - duidelijke productnamen op de boodschappenlijst:
+- Gebruik altijd de specifieke, ondubbelzinnige vorm zoals je het in de winkel zou kopen, passend bij hoe het in het gerecht gebruikt wordt.
+- Bijvoorbeeld: "stokbrood" of "ciabatta" in plaats van simpelweg "brood"; "geraspte kaas" of "belegen kaas in blokjes" in plaats van "kaas"; "verse gemberwortel" in plaats van "gember".
+- Vermijd generieke, dubbelzinnige eenwoordnamen die tot verwarring kunnen leiden over wat er precies gekocht moet worden.`;
+
+let state = { fridge: [], drawers: [[],[],[]], pantry: [], menu: [], shopping: [], recipes: [] };
 let openDrawers = [false,false,false];
 let fridgeOpen = false;
 let formTagsSelected = [];
@@ -721,13 +841,14 @@ async function loadAll(){
   state.drawers[0] = await load('freezer-drawer-1', []);
   state.drawers[1] = await load('freezer-drawer-2', []);
   state.drawers[2] = await load('freezer-drawer-3', []);
+  state.pantry = await load('pantry-items', []);
   state.menu = await load('weekmenu', []);
   state.shopping = await load('shopping-list', []);
   state.recipes = await load('recipes', []);
   easyDays = await load('easy-days', [false,false,false,false,false,false,false]);
 }
 function renderAll(){
-  renderFridge(); renderDrawers(); renderMenu(); renderMyWeek(); renderShopping();
+  renderFridge(); renderDrawers(); renderPantry(); renderMenu(); renderMyWeek(); renderShopping();
   renderFilterTags(); renderFormTags(); renderRecipes();
 }
 
@@ -762,6 +883,68 @@ function escapeHtml(s){
   return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
+/* ---------- SHARED EDITABLE ITEM ROW ---------- */
+let editingItem = null; // {type:'fridge'|'drawer'|'pantry', id, drawerIdx}
+
+function isEditingItem(type, id, drawerIdx){
+  if(!editingItem) return false;
+  const di = drawerIdx===undefined ? null : drawerIdx;
+  const edi = editingItem.drawerIdx===undefined ? null : editingItem.drawerIdx;
+  return editingItem.type===type && editingItem.id===id && edi===di;
+}
+function startEditItem(type, id, drawerIdx){
+  editingItem = { type, id, drawerIdx: drawerIdx===undefined ? null : drawerIdx };
+  rerenderForType(type);
+}
+function cancelEditItem(){
+  editingItem = null;
+  rerenderForType(null);
+}
+function saveEditItem(type, id, drawerIdx){
+  const name = document.getElementById('edit-name-'+id).value.trim();
+  const qty = document.getElementById('edit-qty-'+id).value.trim();
+  if(!name){ showToast('Naam mag niet leeg zijn'); return; }
+  let list, storeKey;
+  if(type==='fridge'){ list = state.fridge; storeKey = 'fridge-items'; }
+  else if(type==='pantry'){ list = state.pantry; storeKey = 'pantry-items'; }
+  else { list = state.drawers[drawerIdx]; storeKey = 'freezer-drawer-'+(drawerIdx+1); }
+  const item = list.find(i=>i.id===id);
+  if(item){ item.name = name; item.qty = qty; }
+  save(storeKey, list);
+  editingItem = null;
+  rerenderForType(type);
+  showToast('Aangepast');
+}
+function rerenderForType(type){
+  if(type==='fridge') renderFridge();
+  else if(type==='pantry') renderPantry();
+  else if(type==='drawer') renderDrawers();
+  else { renderFridge(); renderPantry(); renderDrawers(); }
+}
+function itemRowHtml(item, type, drawerIdx, extraBadges){
+  extraBadges = extraBadges || '';
+  if(isEditingItem(type, item.id, drawerIdx)){
+    return `
+    <div class="item-row editing" onclick="event.stopPropagation()">
+      <input type="text" class="edit-input" id="edit-name-${item.id}" value="${escapeHtml(item.name)}" style="flex:2;">
+      <input type="text" class="edit-input" id="edit-qty-${item.id}" value="${escapeHtml(item.qty||'')}" placeholder="hvh." style="flex:1;">
+      <button class="edit-btn edit-save" onclick="saveEditItem('${type}','${item.id}',${drawerIdx===undefined?null:drawerIdx})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></button>
+      <button class="edit-btn edit-cancel" onclick="cancelEditItem()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg></button>
+    </div>`;
+  }
+  const delFn = type==='fridge' ? `removeFridgeItem('${item.id}')`
+    : type==='pantry' ? `removePantryItem('${item.id}')`
+    : `removeDrawerItem(${drawerIdx},'${item.id}')`;
+  return `
+    <div class="item-row ${extraBadges.rowClass||''}">
+      <span class="name">${escapeHtml(item.name)}</span>
+      ${item.qty ? `<span class="qty">${escapeHtml(item.qty)}</span>` : ''}
+      ${extraBadges.pill||''}
+      <button class="edit-btn" onclick="event.stopPropagation();startEditItem('${type}','${item.id}',${drawerIdx===undefined?null:drawerIdx})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+      <button onclick="event.stopPropagation();${delFn}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg></button>
+    </div>`;
+}
+
 /* ---------- FRIDGE ---------- */
 function toggleFridgeDoor(){
   fridgeOpen = !fridgeOpen;
@@ -771,19 +954,16 @@ function toggleFridgeDoor(){
 function renderFridge(){
   document.getElementById('fridge-badge').textContent = state.fridge.length;
   const el = document.getElementById('fridge-list');
-  el.innerHTML = state.fridge.length ? state.fridge.map(it => `
-    <div class="item-row">
-      <span class="name">${escapeHtml(it.name)}</span>
-      ${it.qty ? `<span class="qty">${escapeHtml(it.qty)}</span>` : ''}
-      <button onclick="removeFridgeItem('${it.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg></button>
-    </div>`).join('') : '<div class="empty-note">Nog niets toegevoegd.</div>';
+  el.innerHTML = state.fridge.length ? state.fridge.map(it => itemRowHtml(it, 'fridge')).join('') : '<div class="empty-note">Nog niets toegevoegd.</div>';
 }
 function addFridgeItem(){
   const input = document.getElementById('fridge-input');
+  const amountInput = document.getElementById('fridge-amount-input');
   const val = input.value.trim();
   if(!val) return;
-  state.fridge.push({id:uid(), name:val, qty:''});
+  state.fridge.push({id:uid(), name:val, qty:amountInput.value.trim()});
   input.value='';
+  amountInput.value='';
   save('fridge-items', state.fridge);
   renderFridge();
 }
@@ -818,14 +998,12 @@ function renderDrawers(){
         </div>
       </div>
       <div class="drawer-body"><div class="drawer-body-inner">
-        ${state.drawers[idx].length ? state.drawers[idx].map(it=>`
-          <div class="item-row ${ageRowClass(it.addedAt)}">
-            <span class="name">${escapeHtml(it.name)}</span>
-            ${agePillHtml(it.addedAt)}
-            <button onclick="event.stopPropagation();removeDrawerItem(${idx},'${it.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg></button>
-          </div>`).join('') : '<div class="empty-note">Deze lade is leeg.</div>'}
+        ${state.drawers[idx].length ? state.drawers[idx].map(it=>
+          itemRowHtml(it, 'drawer', idx, { rowClass: ageRowClass(it.addedAt), pill: agePillHtml(it.addedAt) })
+        ).join('') : '<div class="empty-note">Deze lade is leeg.</div>'}
         <div class="add-row">
-          <input type="text" placeholder="bijv. restje chili, kipgehakt 600g" id="drawer-input-${idx}" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter'){event.stopPropagation();addDrawerItem(${idx});}">
+          <input type="text" placeholder="bijv. kipgehakt" id="drawer-input-${idx}" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter'){event.stopPropagation();addDrawerItem(${idx});}" style="flex:2;">
+          <input type="text" placeholder="hvh." id="drawer-amount-input-${idx}" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter'){event.stopPropagation();addDrawerItem(${idx});}" style="flex:1;">
           <button class="btn-add" onclick="event.stopPropagation();addDrawerItem(${idx})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
         </div>
       </div></div>
@@ -834,9 +1012,10 @@ function renderDrawers(){
 function toggleDrawer(idx){ openDrawers[idx] = !openDrawers[idx]; renderDrawers(); }
 function addDrawerItem(idx){
   const input = document.getElementById('drawer-input-'+idx);
+  const amountInput = document.getElementById('drawer-amount-input-'+idx);
   const val = input.value.trim();
   if(!val) return;
-  state.drawers[idx].push({id:uid(), name:val, addedAt: todayISO()});
+  state.drawers[idx].push({id:uid(), name:val, qty:amountInput.value.trim(), addedAt: todayISO()});
   save('freezer-drawer-'+(idx+1), state.drawers[idx]);
   openDrawers[idx] = true;
   renderDrawers();
@@ -847,13 +1026,59 @@ function removeDrawerItem(idx, id){
   renderDrawers();
 }
 
+function renderPantry(){
+  const badge = document.getElementById('pantry-badge');
+  if(badge) badge.textContent = state.pantry.length;
+  const el = document.getElementById('pantry-list');
+  el.innerHTML = state.pantry.length ? state.pantry.map(it => itemRowHtml(it, 'pantry')).join('') : '<div class="empty-note">Nog niets toegevoegd.</div>';
+}
+let cabinetOpen = false;
+function toggleCabinetDoor(){
+  cabinetOpen = !cabinetOpen;
+  document.getElementById('cabinet-door').classList.toggle('open', cabinetOpen);
+  document.getElementById('cabinet-interior').classList.toggle('open', cabinetOpen);
+  const chev = document.getElementById('cabinet-chevron');
+  if(chev) chev.style.transform = cabinetOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+}
+function addPantryItem(){
+  const input = document.getElementById('pantry-input');
+  const amountInput = document.getElementById('pantry-amount-input');
+  const val = input.value.trim();
+  if(!val) return;
+  state.pantry.push({id:uid(), name:val, qty:amountInput.value.trim()});
+  input.value='';
+  amountInput.value='';
+  save('pantry-items', state.pantry);
+  renderPantry();
+}
+function removePantryItem(id){
+  state.pantry = state.pantry.filter(i=>i.id!==id);
+  save('pantry-items', state.pantry);
+  renderPantry();
+}
+
+function formatItem(i){
+  return i.qty ? `${i.name} (${i.qty})` : i.name;
+}
 function inventorySummary(){
-  const fridgeNames = state.fridge.map(i=>i.name);
+  const fridgeParts = state.fridge.map(formatItem);
+  const pantryParts = state.pantry.map(formatItem);
   const drawerParts = state.drawers.flat()
     .sort((a,b)=> (daysSince(b.addedAt)||0) - (daysSince(a.addedAt)||0))
-    .map(i => { const d = daysSince(i.addedAt); return d===null ? i.name : `${i.name} (${d} dagen in de vriezer)`; });
-  const all = [...fridgeNames, ...drawerParts];
+    .map(i => {
+      const d = daysSince(i.addedAt);
+      const base = formatItem(i);
+      return d===null ? base : `${base} [${d} dagen in de vriezer]`;
+    });
+  const all = [...fridgeParts, ...pantryParts, ...drawerParts];
   return all.length ? all.join(', ') : 'niets opgegeven - verzin vrij een goed weekmenu';
+}
+function acceptedDishesSummary(excludeIdx){
+  const accepted = state.menu
+    .map((d,i)=>({...d, i}))
+    .filter(d => d.added && d.title && d.i !== excludeIdx);
+  if(!accepted.length) return 'nog geen andere gerechten deze week bevestigd';
+  return accepted.map(d => `${DAYS[d.i]}: ${d.title} - ${d.description}`).join(' | ');
 }
 
 /* ---------- API ---------- */
@@ -1118,7 +1343,7 @@ async function generateMenu(){
     const easyLine = easyDayNames.length ? `\nOp ${easyDayNames.join(' en ')} hebben ze weinig tijd (vaste activiteit 's avonds) - kies daar altijd iets snels en makkelijks, klaar binnen ongeveer 20 minuten, met weinig voorbereiding.` : '';
     const prompt = `${PREFS}
 
-In koelkast/vriezer: ${inventorySummary()}.
+In koelkast/vriezer/voorraadkast: ${inventorySummary()}.
 
 Verzin een weekmenu voor 7 dagen (maandag t/m zondag). Zondag is een luxe avond waarbij ze zelf vlees kiezen in de winkel: geef daar alleen bijgerechten, geen vleessoort.${easyLine}
 
@@ -1152,8 +1377,9 @@ async function respinDay(idx){
     const others = state.menu.map(d=>d.title).filter((_,i)=>i!==idx).join(' | ');
     const prompt = `${PREFS}
 
-In koelkast/vriezer: ${inventorySummary()}.
-Andere dagen deze week (niet herhalen): ${others}.
+In koelkast/vriezer/voorraadkast: ${inventorySummary()}.
+Andere dagen deze week (niet herhalen qua titel): ${others}.
+Deze gerechten zijn al bevestigd voor deze week en blijven ongewijzigd staan - hun ingrediëntgebruik telt al mee tegen de hierboven genoemde hoeveelheden, dus verzin niet iets dat om dezelfde schaarse ingrediënten concurreert: ${acceptedDishesSummary(idx)}.
 Het voorstel voor ${DAYS[idx]} ("${state.menu[idx].title}") beviel niet. Verzin één ander gerecht voor ${DAYS[idx]}${idx===6 ? ' (luxe avond: alleen bijgerechten, geen vleessoort)' : ''}.${easyDays[idx] ? ' Ze hebben op deze dag weinig tijd - kies iets snels en makkelijks, klaar binnen ongeveer 20 minuten.' : ''}
 Items met "(restje)" in de naam zijn restjes uit de vriezer - gebruik die het liefst, zeker de oudste.
 
@@ -1403,6 +1629,16 @@ function resetClearButton(){
   btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg> Hele lijst verwijderen`;
   btn.style.background = '';
 }
+function addManualShopItem(){
+  const input = document.getElementById('shop-manual-input');
+  const amountInput = document.getElementById('shop-manual-amount');
+  const val = input.value.trim();
+  if(!val) return;
+  state.shopping.push({ name: val, qty: amountInput.value.trim(), checked:false });
+  input.value=''; amountInput.value='';
+  save('shopping-list', state.shopping);
+  renderShopping();
+}
 function toggleShopItem(i){
   state.shopping[i].checked = !state.shopping[i].checked;
   save('shopping-list', state.shopping);
@@ -1425,10 +1661,10 @@ async function generateShoppingList(){
 Weekmenu:
 ${menuText}
 
-Al in huis (NIET op de lijst zetten): ${inventorySummary()}.
+Al in huis: ${inventorySummary()}.
 
-Stel de boodschappenlijst samen van wat nog gekocht moet worden voor 2 personen.
-Antwoord met UITSLUITEND een JSON array van objecten met de keys "name" en "qty" (kort, bijv. "300 g"). Geen uitleg, geen markdown, geen backticks.`;
+Stel de boodschappenlijst samen van wat nog gekocht moet worden voor 2 personen. Gebruik eerst wat al in huis is; zet alleen op de lijst wat ontbreekt of niet genoeg is voor het aantal gerechten waarin het gebruikt wordt (zie de regels over eindige hoeveelheden hierboven).
+Antwoord met UITSLUITEND een JSON array van objecten met de keys "name" (specifiek en ondubbelzinnig) en "qty" (kort, bijv. "300 g"). Geen uitleg, geen markdown, geen backticks.`;
     const result = await callClaude(prompt);
     let items = result;
     if(!Array.isArray(items) && items && typeof items === 'object'){
