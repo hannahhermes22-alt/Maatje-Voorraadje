@@ -201,7 +201,8 @@
   }
   .item-row button svg{width:16px;height:16px;}
   .item-row .edit-btn{color:var(--ink-soft);}
-  .item-row.editing{gap:6px; padding:6px;}
+  .item-row.editing{gap:5px; padding:6px; flex-wrap:nowrap;}
+  .edit-input{min-width:0;}
   .edit-input{
     border:1px solid var(--green); border-radius:8px; padding:7px 9px;
     font-family:'Plus Jakarta Sans',-apple-system,sans-serif; font-size:13px; background:#fff;
@@ -612,8 +613,8 @@
           <div class="fridge-shelf-inner">
             <div id="fridge-list"></div>
             <div class="add-row">
-              <input type="text" id="fridge-input" placeholder="bijv. paprika, room, rijst..." onclick="event.stopPropagation()" style="flex:2;">
-              <input type="text" id="fridge-amount-input" placeholder="hvh." onclick="event.stopPropagation()" style="flex:1;">
+              <input type="text" id="fridge-input" placeholder="bijv. paprika, room, rijst..." onclick="event.stopPropagation()" style="flex:1; min-width:0;">
+              <input type="text" id="fridge-amount-input" placeholder="hvh." onclick="event.stopPropagation()" style="width:56px; flex:none;">
               <button class="btn-add" onclick="event.stopPropagation();addFridgeItem()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               </button>
@@ -646,8 +647,8 @@
           <div class="cabinet-shelf-inner">
             <div id="pantry-list"></div>
             <div class="add-row">
-              <input type="text" id="pantry-input" placeholder="bijv. rijst, pasta, brood..." style="flex:2;" onclick="event.stopPropagation()">
-              <input type="text" id="pantry-amount-input" placeholder="hvh." style="flex:1;" onclick="event.stopPropagation()">
+              <input type="text" id="pantry-input" placeholder="bijv. rijst, pasta, brood..." style="flex:1; min-width:0;" onclick="event.stopPropagation()">
+              <input type="text" id="pantry-amount-input" placeholder="hvh." style="width:56px; flex:none;" onclick="event.stopPropagation()">
               <button class="btn-add" onclick="event.stopPropagation();addPantryItem()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               </button>
@@ -723,8 +724,8 @@
       Genereer boodschappenlijst
     </button>
     <div class="add-row" style="margin-top:14px;">
-      <input type="text" id="shop-manual-input" placeholder="zelf iets toevoegen..." style="flex:2;" onkeydown="if(event.key==='Enter')addManualShopItem();">
-      <input type="text" id="shop-manual-amount" placeholder="hvh." style="flex:1;" onkeydown="if(event.key==='Enter')addManualShopItem();">
+      <input type="text" id="shop-manual-input" placeholder="zelf iets toevoegen..." style="flex:1; min-width:0;" onkeydown="if(event.key==='Enter')addManualShopItem();">
+      <input type="text" id="shop-manual-amount" placeholder="hvh." style="width:56px; flex:none;" onkeydown="if(event.key==='Enter')addManualShopItem();">
       <button class="btn-add" onclick="addManualShopItem()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
@@ -926,8 +927,8 @@ function itemRowHtml(item, type, drawerIdx, extraBadges){
   if(isEditingItem(type, item.id, drawerIdx)){
     return `
     <div class="item-row editing" onclick="event.stopPropagation()">
-      <input type="text" class="edit-input" id="edit-name-${item.id}" value="${escapeHtml(item.name)}" style="flex:2;">
-      <input type="text" class="edit-input" id="edit-qty-${item.id}" value="${escapeHtml(item.qty||'')}" placeholder="hvh." style="flex:1;">
+      <input type="text" class="edit-input" id="edit-name-${item.id}" value="${escapeHtml(item.name)}" style="flex:1; min-width:0;">
+      <input type="text" class="edit-input" id="edit-qty-${item.id}" value="${escapeHtml(item.qty||'')}" placeholder="hvh." style="width:52px; flex:none;">
       <button class="edit-btn edit-save" onclick="saveEditItem('${type}','${item.id}',${drawerIdx===undefined?null:drawerIdx})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></button>
       <button class="edit-btn edit-cancel" onclick="cancelEditItem()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg></button>
     </div>`;
@@ -1002,8 +1003,8 @@ function renderDrawers(){
           itemRowHtml(it, 'drawer', idx, { rowClass: ageRowClass(it.addedAt), pill: agePillHtml(it.addedAt) })
         ).join('') : '<div class="empty-note">Deze lade is leeg.</div>'}
         <div class="add-row">
-          <input type="text" placeholder="bijv. kipgehakt" id="drawer-input-${idx}" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter'){event.stopPropagation();addDrawerItem(${idx});}" style="flex:2;">
-          <input type="text" placeholder="hvh." id="drawer-amount-input-${idx}" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter'){event.stopPropagation();addDrawerItem(${idx});}" style="flex:1;">
+          <input type="text" placeholder="bijv. kipgehakt" id="drawer-input-${idx}" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter'){event.stopPropagation();addDrawerItem(${idx});}" style="flex:1; min-width:0;">
+          <input type="text" placeholder="hvh." id="drawer-amount-input-${idx}" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter'){event.stopPropagation();addDrawerItem(${idx});}" style="width:56px; flex:none;">
           <button class="btn-add" onclick="event.stopPropagation();addDrawerItem(${idx})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
         </div>
       </div></div>
